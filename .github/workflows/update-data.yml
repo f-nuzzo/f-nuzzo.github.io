@@ -8,16 +8,21 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas
+      # Each source runs even if another one fails, so good data is still saved
       - run: python scripts/fetch_europe_data.py
       - run: python scripts/fetch_world_data.py
+        if: ${{ !cancelled() }}
       - run: python scripts/fetch_portfolio_data.py
+        if: ${{ !cancelled() }}
       - name: Commit if data changed
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
